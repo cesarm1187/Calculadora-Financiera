@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Descuento de Cheque</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
+
+  :root{
+    --bg: #0e1420;
+    --panel: #161e2e;
+    --panel-2: #1c2536;
+    --line: #2a3446;
+    --ink: #e7ebf2;
+    --ink-dim: #8a95a8;
+    --gold: #c9a04a;
+    --gold-dim: #8f7638;
+    --green: #5fb98a;
+    --red: #d9776a;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+  *{ box-sizing: border-box; }
+  body{
+    margin:0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    padding: 28px 16px 60px;
+  }
+  .wrap{ max-width: 1180px; margin: 0 auto; }
+
+  header{ margin-bottom: 24px; }
+  .eyebrow{
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 6px;
+  }
+  h1{
+    font-size: 26px;
+    font-weight: 700;
+    margin: 0 0 4px;
+    letter-spacing: -0.01em;
+  }
+  .sub{ color: var(--ink-dim); font-size: 13.5px; }
+
+  .grid{
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 880px){
+    .grid{ grid-template-columns: 1fr; }
+  }
+
+  .panel{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 20px;
+  }
+  .panel h2{
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--ink-dim);
+    margin: 0 0 16px;
+    font-weight: 600;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 10px;
+  }
+
+  .field{ margin-bottom: 14px; }
+  .field label{
+    display:flex; justify-content: space-between; align-items:baseline;
+    font-size: 12.5px; color: var(--ink-dim); margin-bottom: 5px;
+  }
+  .field label span.val{
+    font-family: var(--mono); color: var(--gold); font-size: 12.5px; font-weight:600;
+  }
+  input[type="number"], input[type="date"]{
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 13.5px;
+    padding: 9px 10px;
+    border-radius: 6px;
+    outline: none;
+  }
+  input[type="number"]:focus, input[type="date"]:focus{
+    border-color: var(--gold-dim);
+  }
+  input[type="range"]{
+    width: 100%;
+    accent-color: var(--gold);
+    margin-top: 4px;
+  }
+  .field.range label span.val{ font-size: 13px; }
+
+  .days-note{
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-dim);
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--line);
+    line-height: 1.7;
+  }
+  .days-note b{ color: var(--ink); }
+
+  /* RECEIPT */
+  .receipt{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 0;
+    overflow: hidden;
+  }
+  .receipt-head{
+    padding: 18px 22px;
+    border-bottom: 1px dashed var(--line);
+    display:flex; justify-content: space-between; align-items:center;
+  }
+  .receipt-head h2{
+    font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em;
+    color: var(--ink-dim); margin:0; font-weight:600;
+  }
+  .receipt-head .badge{
+    font-family: var(--mono); font-size: 11px; color: var(--gold);
+    border: 1px solid var(--gold-dim); padding: 3px 9px; border-radius: 20px;
+  }
+  .step{ padding: 18px 22px; }
+  .step + .step{ border-top: 1px dashed var(--line); }
+  .step-title{
+    font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.1em;
+    color: var(--gold); margin-bottom: 12px; font-weight: 600;
+  }
+  .line{
+    display:flex; justify-content: space-between; align-items: baseline;
+    font-size: 13.5px; padding: 4px 0; color: var(--ink-dim);
+  }
+  .line .lbl{ padding-right: 12px; }
+  .line .num{ font-family: var(--mono); color: var(--ink); white-space: nowrap; }
+  .line.total{
+    margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--line);
+    font-size: 15px; color: var(--ink); font-weight: 600;
+  }
+  .line.total .num{ color: var(--gold); font-size: 16px; }
+  .line.final .num{ color: var(--green); font-size: 19px; font-weight: 700; }
+  .line.final .lbl{ color: var(--ink); font-weight:600; font-size: 14px; }
+
+  .kpis{
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+    padding: 18px 22px;
+  }
+  .kpi{
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .kpi .k-label{ font-size: 10.5px; color: var(--ink-dim); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px;}
+  .kpi .k-val{ font-family: var(--mono); font-size: 18px; font-weight: 700; color: var(--ink); }
+  .kpi.pos .k-val{ color: var(--green); }
+  .kpi.neg .k-val{ color: var(--red); }
+  @media (max-width: 620px){ .kpis{ grid-template-columns: repeat(2,1fr); } }
+
+  /* SENSITIVITY */
+  .sens{ margin-top: 20px; }
+  table{ width:100%; border-collapse: collapse; font-family: var(--mono); font-size: 13px; }
+  th, td{ padding: 9px 10px; text-align: right; border-bottom: 1px solid var(--line); }
+  th:first-child, td:first-child{ text-align: left; }
+  th{ color: var(--ink-dim); font-weight: 500; text-transform: uppercase; font-size: 10.5px; letter-spacing: 0.06em; }
+  tr.highlight td{ background: rgba(201,160,74,0.08); color: var(--gold); font-weight:600; }
+  td.pos{ color: var(--green); }
+
+  .chart-wrap{ margin-top: 14px; }
+  svg text{ font-family: var(--mono); fill: var(--ink-dim); font-size: 10px; }
+
+  .foot-note{
+    font-size: 11.5px; color: var(--ink-dim); margin-top: 18px; line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Tesorería · Simulación financiera</div>
+    <h1>Descuento de cheque + colocación del líquido</h1>
+    <div class="sub">Modelo de interés directo (base 365) — descuento hoy, inversión hasta la fecha objetivo.</div>
+  </header>
+
+  <div class="grid">
+    <!-- INPUTS -->
+    <div class="panel">
+      <h2>Parámetros</h2>
+
+      <div class="field">
+        <label>Valor nominal del cheque <span class="val" id="v-vn">$55.000.000</span></label>
+        <input type="number" id="vn" value="55000000" step="100000">
+      </div>
+
+      <div class="field">
+        <label>Fecha de descuento (hoy)</label>
+        <input type="date" id="fDesc" value="2026-07-23">
+      </div>
+
+      <div class="field">
+        <label>Fecha de vencimiento del cheque</label>
+        <input type="date" id="fVto" value="2026-10-06">
+      </div>
+
+      <div class="field">
+        <label>Fecha objetivo (uso del dinero)</label>
+        <input type="date" id="fObj" value="2026-12-15">
+      </div>
+
+      <div class="field range">
+        <label>Tasa de descuento <span class="val" id="v-tnaDesc">25,00% TNA</span></label>
+        <input type="range" id="tnaDesc" min="0" max="80" step="0.25" value="25">
+      </div>
+
+      <div class="field range">
+        <label>IVA sobre interés <span class="val" id="v-iva">21,00%</span></label>
+        <input type="range" id="iva" min="0" max="21" step="0.5" value="21">
+      </div>
+
+      <div class="field range">
+        <label>Comisión de gestión (% VN) <span class="val" id="v-comGest">0,50%</span></label>
+        <input type="range" id="comGest" min="0" max="3" step="0.1" value="0.5">
+      </div>
+
+      <div class="field range">
+        <label>Comisión SGR anual (% VN) <span class="val" id="v-comSgr">2,00%</span></label>
+        <input type="range" id="comSgr" min="0" max="6" step="0.1" value="2">
+      </div>
+
+      <div class="field range">
+        <label>Tasa del fondo <span class="val" id="v-tnaFondo">40,00% TNA</span></label>
+        <input type="range" id="tnaFondo" min="0" max="80" step="0.25" value="40">
+      </div>
+
+      <div class="field" style="margin-top:20px; padding-top:16px; border-top:1px dashed var(--line);">
+        <label>Tipo de cambio hoy (ARS/USD)</label>
+        <input type="number" id="tcActual" value="1505" step="1">
+      </div>
+
+      <div class="field">
+        <label>Tipo de cambio proyectado a fecha objetivo</label>
+        <input type="number" id="tcProy" value="1505" step="1">
+      </div>
+
+      <div class="days-note" id="daysNote"></div>
+    </div>
+
+    <!-- RESULTS -->
+    <div>
+      <div class="receipt">
+        <div class="receipt-head">
+          <h2>Resultado de la operación</h2>
+          <div class="badge" id="badgeDays">— días</div>
+        </div>
+
+        <div class="step">
+          <div class="step-title">Paso 1 · Descuento del cheque</div>
+          <div class="line"><span class="lbl">Valor nominal</span><span class="num" id="r-vn">—</span></div>
+          <div class="line"><span class="lbl">Interés del descuento</span><span class="num" id="r-int">—</span></div>
+          <div class="line"><span class="lbl">IVA sobre interés</span><span class="num" id="r-iva">—</span></div>
+          <div class="line"><span class="lbl">Comisión de gestión</span><span class="num" id="r-comg">—</span></div>
+          <div class="line"><span class="lbl">Comisión SGR (prorrateada)</span><span class="num" id="r-coms">—</span></div>
+          <div class="line total"><span class="lbl">Líquido percibido hoy</span><span class="num" id="r-liq">—</span></div>
+        </div>
+
+        <div class="step">
+          <div class="step-title">Paso 2 · Inversión hasta la fecha objetivo</div>
+          <div class="line"><span class="lbl">Interés ganado en el fondo</span><span class="num" id="r-intfondo">—</span></div>
+          <div class="line final"><span class="lbl">Monto disponible en fecha objetivo</span><span class="num" id="r-final">—</span></div>
+        </div>
+
+        <div class="kpis">
+          <div class="kpi" id="kpi-gan">
+            <div class="k-label">Ganancia vs. VN</div>
+            <div class="k-val" id="k-gan">—</div>
+          </div>
+          <div class="kpi">
+            <div class="k-label">Retorno total</div>
+            <div class="k-val" id="k-ret">—</div>
+          </div>
+          <div class="kpi">
+            <div class="k-label">TNA equiv. operación</div>
+            <div class="k-val" id="k-tna">—</div>
+          </div>
+          <div class="kpi">
+            <div class="k-label">TEA equiv. operación</div>
+            <div class="k-val" id="k-tea">—</div>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-title">Paso 3 · Valor en dólares — hoy vs. proyectado</div>
+          <div class="line"><span class="lbl">VN de hoy en USD (TC actual)</span><span class="num" id="r-vnUsd">—</span></div>
+          <div class="line"><span class="lbl">Monto final en USD (TC proyectado)</span><span class="num" id="r-finalUsd">—</span></div>
+          <div class="line"><span class="lbl">Devaluación implícita asumida (TC actual → proyectado)</span><span class="num" id="r-devaluacion">—</span></div>
+          <div class="line total"><span class="lbl">Diferencia en USD (Final − VN)</span><span class="num" id="r-difUsd">—</span></div>
+        </div>
+
+        <div class="kpis">
+          <div class="kpi" id="kpi-ganUsd">
+            <div class="k-label">Ganancia en USD</div>
+            <div class="k-val" id="k-ganUsd">—</div>
+          </div>
+          <div class="kpi">
+            <div class="k-label">Retorno en USD</div>
+            <div class="k-val" id="k-retUsd">—</div>
+          </div>
+          <div class="kpi">
+            <div class="k-label">TNA equiv. en USD</div>
+            <div class="k-val" id="k-tnaUsd">—</div>
+          </div>
+          <div class="kpi">
+            <div class="k-label">TEA equiv. en USD</div>
+            <div class="k-val" id="k-teaUsd">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel sens" id="usdPanel">
+        <h2>Comparación en dólares — actual vs. proyectado</h2>
+        <div class="chart-wrap"><svg id="chartUsd" width="100%" height="150" viewBox="0 0 1100 150" preserveAspectRatio="none"></svg></div>
+        <div class="foot-note">El TC actual y el TC proyectado son supuestos editables en el panel izquierdo — no son un pronóstico. Si asumís devaluación 0% (mismo TC en ambas fechas), la ganancia en USD refleja exactamente el resultado real en pesos, medido al tipo de cambio de hoy.</div>
+      </div>
+
+      <div class="panel sens">
+        <h2>Sensibilidad — tasa del fondo</h2>
+        <table>
+          <thead>
+            <tr><th>Tasa fondo</th><th>Interés ganado</th><th>Monto final</th><th>Ganancia vs. VN</th><th>TNA equiv.</th><th>TEA equiv.</th></tr>
+          </thead>
+          <tbody id="sensBody"></tbody>
+        </table>
+        <div class="chart-wrap"><svg id="chart" width="100%" height="160" viewBox="0 0 1100 160" preserveAspectRatio="none"></svg></div>
+        <div class="foot-note">La fila resaltada corresponde a la tasa del fondo configurada arriba. Editá cualquier parámetro del panel izquierdo y todo recalcula en vivo — incluida esta tabla.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmtMoney = n => '$' + Math.round(n).toLocaleString('es-AR');
+const fmtPct = n => (n*100).toLocaleString('es-AR', {minimumFractionDigits:2, maximumFractionDigits:2}) + '%';
+const daysBetween = (d1, d2) => Math.round((d2 - d1) / 86400000);
+
+function parseDate(id){
+  const [y,m,d] = $(id).value.split('-').map(Number);
+  return new Date(Date.UTC(y, m-1, d));
+}
+
+function computeCore(vn, diasDesc, diasInv, tnaDesc, iva, comGest, comSgr, tnaFondo){
+  const tasaPeriodo = tnaDesc * (diasDesc/365);
+  const interes = vn * tasaPeriodo;
+  const ivaMonto = interes * iva;
+  const comGestMonto = vn * comGest;
+  const comSgrMonto = vn * comSgr * (diasDesc/365);
+  const totalCostos = interes + ivaMonto + comGestMonto + comSgrMonto;
+  const liquido = vn - totalCostos;
+  const interesFondo = liquido * tnaFondo * (diasInv/365);
+  const final = liquido + interesFondo;
+  const ganancia = final - vn;
+  const retorno = final/vn - 1;
+  const tnaEq = retorno * (365/diasInv);
+  const teaEq = Math.pow(1+retorno, 365/diasInv) - 1;
+  return {tasaPeriodo, interes, ivaMonto, comGestMonto, comSgrMonto, totalCostos, liquido, interesFondo, final, ganancia, retorno, tnaEq, teaEq};
+}
+
+function render(){
+  const vn = parseFloat($('vn').value) || 0;
+  const fDesc = parseDate('fDesc');
+  const fVto = parseDate('fVto');
+  const fObj = parseDate('fObj');
+  const tnaDesc = parseFloat($('tnaDesc').value)/100;
+  const iva = parseFloat($('iva').value)/100;
+  const comGest = parseFloat($('comGest').value)/100;
+  const comSgr = parseFloat($('comSgr').value)/100;
+  const tnaFondo = parseFloat($('tnaFondo').value)/100;
+  const tcActual = parseFloat($('tcActual').value) || 0;
+  const tcProy = parseFloat($('tcProy').value) || 0;
+
+  $('v-vn').textContent = fmtMoney(vn);
+  $('v-tnaDesc').textContent = fmtPct(tnaDesc) + ' TNA';
+  $('v-iva').textContent = fmtPct(iva);
+  $('v-comGest').textContent = fmtPct(comGest);
+  $('v-comSgr').textContent = fmtPct(comSgr);
+  $('v-tnaFondo').textContent = fmtPct(tnaFondo) + ' TNA';
+
+  const diasDesc = daysBetween(fDesc, fVto);
+  const diasInv = daysBetween(fDesc, fObj);
+
+  if (diasDesc <= 0 || diasInv <= 0 || vn <= 0){
+    $('daysNote').innerHTML = '<b>Revisá las fechas:</b> el vencimiento del cheque y la fecha objetivo deben ser posteriores a la fecha de descuento.';
+    return;
+  }
+
+  $('daysNote').innerHTML = `Días cheque (descuento → vto.): <b>${diasDesc}</b><br>Días inversión (descuento → objetivo): <b>${diasInv}</b>`;
+  $('badgeDays').textContent = diasInv + ' días totales';
+
+  const c = computeCore(vn, diasDesc, diasInv, tnaDesc, iva, comGest, comSgr, tnaFondo);
+
+  $('r-vn').textContent = fmtMoney(vn);
+  $('r-int').textContent = fmtMoney(c.interes);
+  $('r-iva').textContent = fmtMoney(c.ivaMonto);
+  $('r-comg').textContent = fmtMoney(c.comGestMonto);
+  $('r-coms').textContent = fmtMoney(c.comSgrMonto);
+  $('r-liq').textContent = fmtMoney(c.liquido);
+  $('r-intfondo').textContent = fmtMoney(c.interesFondo);
+  $('r-final').textContent = fmtMoney(c.final);
+
+  $('k-gan').textContent = (c.ganancia>=0?'+':'') + fmtMoney(c.ganancia);
+  $('kpi-gan').className = 'kpi ' + (c.ganancia>=0 ? 'pos':'neg');
+  $('k-ret').textContent = fmtPct(c.retorno);
+  $('k-tna').textContent = fmtPct(c.tnaEq);
+  $('k-tea').textContent = fmtPct(c.teaEq);
+
+  // Sensitivity table: fondo rate -20 / -10 / base / +10 / +20 points
+  const deltas = [-0.10, -0.05, 0, 0.05, 0.10, 0.15];
+  const rows = deltas.map(d => Math.max(0, tnaFondo + d));
+  const uniqueRows = [...new Set(rows.map(r => r.toFixed(4)))].map(Number).sort((a,b)=>a-b);
+
+  const tbody = $('sensBody');
+  tbody.innerHTML = '';
+  const chartPoints = [];
+  uniqueRows.forEach(rate => {
+    const cc = computeCore(vn, diasDesc, diasInv, tnaDesc, iva, comGest, comSgr, rate);
+    const isBase = Math.abs(rate - tnaFondo) < 0.0001;
+    const tr = document.createElement('tr');
+    if (isBase) tr.className = 'highlight';
+    tr.innerHTML = `
+      <td>${fmtPct(rate)}</td>
+      <td>${fmtMoney(cc.interesFondo)}</td>
+      <td>${fmtMoney(cc.final)}</td>
+      <td class="${cc.ganancia>=0?'pos':''}">${(cc.ganancia>=0?'+':'')}${fmtMoney(cc.ganancia)}</td>
+      <td>${fmtPct(cc.tnaEq)}</td>
+      <td>${fmtPct(cc.teaEq)}</td>
+    `;
+    tbody.appendChild(tr);
+    chartPoints.push({rate, final: cc.final, isBase});
+  });
+
+  drawChart(chartPoints, vn);
+
+  // USD comparison
+  if (tcActual > 0 && tcProy > 0){
+    const vnUsd = vn / tcActual;
+    const finalUsd = c.final / tcProy;
+    const difUsd = finalUsd - vnUsd;
+    const retUsd = finalUsd/vnUsd - 1;
+    const tnaUsd = retUsd * (365/diasInv);
+    const teaUsd = Math.pow(1+retUsd, 365/diasInv) - 1;
+    const devaluacion = tcProy/tcActual - 1;
+
+    const fmtUsd = n => 'u$s ' + Math.round(n).toLocaleString('es-AR');
+
+    $('r-vnUsd').textContent = fmtUsd(vnUsd);
+    $('r-finalUsd').textContent = fmtUsd(finalUsd);
+    $('r-devaluacion').textContent = (devaluacion>=0?'+':'') + fmtPct(devaluacion);
+    $('r-difUsd').textContent = (difUsd>=0?'+':'') + fmtUsd(difUsd);
+
+    $('k-ganUsd').textContent = (difUsd>=0?'+':'') + fmtUsd(difUsd);
+    $('kpi-ganUsd').className = 'kpi ' + (difUsd>=0 ? 'pos':'neg');
+    $('k-retUsd').textContent = fmtPct(retUsd);
+    $('k-tnaUsd').textContent = fmtPct(tnaUsd);
+    $('k-teaUsd').textContent = fmtPct(teaUsd);
+
+    drawUsdChart(vnUsd, finalUsd);
+  }
+}
+
+function drawUsdChart(vnUsd, finalUsd){
+  const svg = $('chartUsd');
+  const W = 1100, H = 150, padL = 90, padR = 40, padT = 20, padB = 30;
+  const maxV = Math.max(vnUsd, finalUsd) * 1.15;
+  const barH = 46;
+  const y1 = 30, y2 = 90;
+  const scale = v => (W - padL - padR) * (v/maxV);
+
+  const fmtUsdShort = n => 'u$s ' + Math.round(n).toLocaleString('es-AR');
+
+  let s = '';
+  // VN bar
+  s += `<text x="${padL-10}" y="${y1+barH/2+4}" text-anchor="end" fill="#8a95a8">VN hoy</text>`;
+  s += `<rect x="${padL}" y="${y1}" width="${scale(vnUsd)}" height="${barH}" rx="4" fill="#5b6b85"/>`;
+  s += `<text x="${padL+scale(vnUsd)+10}" y="${y1+barH/2+4}" fill="#e7ebf2">${fmtUsdShort(vnUsd)}</text>`;
+
+  // Final bar
+  s += `<text x="${padL-10}" y="${y2+barH/2+4}" text-anchor="end" fill="#8a95a8">Final proy.</text>`;
+  s += `<rect x="${padL}" y="${y2}" width="${scale(finalUsd)}" height="${barH}" rx="4" fill="#c9a04a"/>`;
+  s += `<text x="${padL+scale(finalUsd)+10}" y="${y2+barH/2+4}" fill="#e7ebf2">${fmtUsdShort(finalUsd)}</text>`;
+
+  svg.innerHTML = s;
+}
+
+function drawChart(points, vn){
+  const svg = $('chart');
+  const W = 1100, H = 160, padL = 70, padR = 20, padT = 15, padB = 28;
+  const minV = Math.min(vn, ...points.map(p=>p.final)) * 0.98;
+  const maxV = Math.max(...points.map(p=>p.final)) * 1.02;
+  const x = i => padL + (W-padL-padR) * (i/(points.length-1));
+  const y = v => padT + (H-padT-padB) * (1 - (v-minV)/(maxV-minV));
+
+  let svgContent = '';
+  // gridlines + labels
+  for(let g=0; g<=3; g++){
+    const val = minV + (maxV-minV)*g/3;
+    const yy = y(val);
+    svgContent += `<line x1="${padL}" y1="${yy}" x2="${W-padR}" y2="${yy}" stroke="#2a3446" stroke-width="1"/>`;
+    svgContent += `<text x="${padL-8}" y="${yy+4}" text-anchor="end">${(val/1e6).toFixed(1)}M</text>`;
+  }
+  // VN reference line
+  const yVn = y(vn);
+  svgContent += `<line x1="${padL}" y1="${yVn}" x2="${W-padR}" y2="${yVn}" stroke="#8a95a8" stroke-width="1" stroke-dasharray="4 4"/>`;
+  svgContent += `<text x="${W-padR}" y="${yVn-6}" text-anchor="end" fill="#8a95a8">VN $${(vn/1e6).toFixed(0)}M</text>`;
+
+  // line path
+  let path = '';
+  points.forEach((p,i) => {
+    const px = x(i), py = y(p.final);
+    path += (i===0 ? 'M' : 'L') + px + ',' + py + ' ';
+  });
+  svgContent += `<path d="${path}" fill="none" stroke="#c9a04a" stroke-width="2.5"/>`;
+
+  points.forEach((p,i) => {
+    const px = x(i), py = y(p.final);
+    svgContent += `<circle cx="${px}" cy="${py}" r="${p.isBase?5:3}" fill="${p.isBase?'#5fb98a':'#c9a04a'}"/>`;
+    svgContent += `<text x="${px}" y="${H-8}" text-anchor="middle">${(p.rate*100).toFixed(0)}%</text>`;
+  });
+
+  svg.innerHTML = svgContent;
+}
+
+['vn','fDesc','fVto','fObj','tnaDesc','iva','comGest','comSgr','tnaFondo','tcActual','tcProy'].forEach(id=>{
+  $(id).addEventListener('input', render);
+});
+render();
+</script>
+</body>
+</html>
